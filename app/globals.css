@@ -1,0 +1,21 @@
+:root{--ink:#0b1220;--lime:#b6f09c;--bg:#f4f6f1;--card:#fff;--mut:#5b6572;--red:#b42318;--amber:#b54708;--green:#027a48;--line:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.hero{background:radial-gradient(circle at 85% 10%,#1d3a2a,var(--ink) 55%);color:#fff;padding:28px 18px 22px}
+.hero h1{margin:0 0 6px;font-size:clamp(26px,6vw,44px);line-height:1.05}.hero h1 span{color:var(--lime)}
+.hero p{margin:0;color:#cbd5e1;max-width:640px}
+.wrap{max-width:980px;margin:0 auto;padding:16px 14px 90px}
+.tabs{position:sticky;top:0;background:var(--bg);display:flex;gap:8px;padding:10px 0;z-index:5;overflow:auto}
+.tabs button,.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 15px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--ink);color:var(--lime)}
+.btn.primary{background:var(--ink);color:var(--lime);border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+textarea,input,select{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px;font:inherit;background:#fff}
+textarea{min-height:150px}label{font-size:13px;font-weight:600;color:var(--mut);display:block;margin:10px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.verdict{border-radius:14px;padding:13px;margin:10px 0;border:1px solid var(--line)}
+.green{background:#ecfdf3;border-color:#a6f4c5}.red{background:#fef3f2;border-color:#fecdca}.amber{background:#fffaeb;border-color:#fedf89}.grey{background:#f8fafc}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;margin:2px;font-size:12px;font-weight:700}
+.pill.ok{background:#d1fadf}.pill.no{background:#fee4e2}.pill.unk{background:#eaecf0}
+small,.mut{color:var(--mut)} .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.score{font-size:34px;font-weight:800}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#111a2e;--ink:#e8eef7;--line:#24314d;--mut:#9fb0c3}textarea,input,select{background:#0d1626;color:#e8eef7}.tabs button,.btn{background:var(--card);color:var(--ink)}.grey{background:#0d1626}}
