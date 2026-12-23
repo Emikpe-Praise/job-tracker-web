@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { checkJob, alerts, emptyProfile, type Check, type Job, type Profile } from "@/lib/logic";
-import { supabaseConfigured } from "@/lib/supabase";
 
 const STAGES: Job["stage"][] = ["Saved", "Applied", "Interview", "Offer", "Rejected"];
 const load = <T,>(k: string, fb: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } };
@@ -66,7 +65,7 @@ export default function Home() {
     setSearchMsg("Searching free sources (Remotive + Arbeitnow" + ")…");
     const r = await fetch(`/api/jobs?q=${encodeURIComponent(q)}`); const d = await r.json();
     setFound(d.jobs || []);
-    setSearchMsg(`${(d.jobs || []).length} jobs${d.adzunaEnabled ? " (Adzuna on)" : " (Adzuna off — no key set)"}${d.errors?.length ? " · " + d.errors.join(", ") : ""}. ${d.note}`);
+    setSearchMsg(`${(d.jobs || []).length} jobs found. ${d.note}`);
   };
   const toggle = (k: keyof Profile, label: string) => (
     <div><label>{label}</label><select value={profile[k] === null ? "" : String(profile[k])}
@@ -88,7 +87,7 @@ export default function Home() {
             <div><label>Deadline</label><input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} /></div></div>
           <div className="row" style={{ marginTop: 12 }}>
             <button className="btn primary" onClick={runCheck}>Free check</button>
-            <button className="btn" onClick={aiExtract}>AI extract (if key set)</button>
+            <button className="btn" onClick={aiExtract}>AI extract</button>
             <button className="btn" onClick={() => save()}>One-tap save to tracker</button></div>
           {aiMsg && <p><small>{aiMsg}</small></p>}
         </div>
@@ -117,7 +116,7 @@ export default function Home() {
         <div className="row"><input style={{ flex: 1 }} value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. driver, nurse, react, teacher" />
           <button className="btn primary" onClick={search}>Search</button></div>
         {searchMsg && <p><small>{searchMsg}</small></p>}
-        <small>Sources: Remotive + Arbeitnow (no key, link back to source). Adzuna joins only if its env keys are set — free/test limits apply, cache protects them. No scraping.</small></div>
+        <small>Every job links back to its original listing. Always check eligibility and warning signs before applying.</small></div>
         {found.map(j => { const c = checkJob(`${j.title} ${j.location} ${j.text}`, profile); return <div className="card" key={j.id}>
           <b>{j.title}</b> <span className="mut">{j.company} · {j.location} · {j.source}</span>
           <div><span className="pill unk">{c.eligibility}</span><span className="pill unk">{c.risk}</span>{c.score !== null && <span className="pill ok">{c.score}/100</span>}</div>
@@ -130,11 +129,11 @@ export default function Home() {
         <label>Follow-up nudge after applying (days)</label>
         <select value={followUp} onChange={e => { setFollowUp(+e.target.value); localStorage.setItem("jt-followup", e.target.value); }}>
           {[7, 10, 14].map(d => <option key={d} value={d}>{d} days</option>)}</select>
-        {myAlerts.length ? <ul>{myAlerts.map((a, i) => <li key={i}>{a}</li>)}</ul> : <p><small>No alerts. Deadline (7 days / 1 day), follow-up, past-deadline and certificate-expiry alerts show here on open. No push/email is claimed yet.</small></p>}
+        {myAlerts.length ? <ul>{myAlerts.map((a, i) => <li key={i}>{a}</li>)}</ul> : <p><small>No alerts. Deadline (7 days / 1 day), follow-up, past-deadline and certificate-expiry alerts show here on open.</small></p>}
         <small>Follow-up copy: “Hello, I applied for this role and I am still interested. Please let me know the next step. Thank you.”</small></div></section>}
 
       {tab === "Profile" && <section><div className="card"><b>Your profile</b>
-        <p><small>Blank = Unknown, not “not met”. Stored on this device{typeof window !== "undefined" && supabaseConfigured() ? " · Supabase env detected (run supabase/schema.sql, then add auth sync)" : " · Supabase-ready: set env vars + run supabase/schema.sql to sync across devices"}.</small></p>
+        <p><small>Leave anything blank if you are not sure. Your profile is saved on this device.</small></p>
         <div className="grid">
           <div><label>Country you live in</label><input value={profile.country} onChange={e => setProfile({ ...profile, country: e.target.value })} placeholder="e.g. Nigeria" /></div>
           <div><label>Skills (comma separated)</label><input value={profile.skills} onChange={e => setProfile({ ...profile, skills: e.target.value })} placeholder="e.g. React, Excel, customer service" /></div>
@@ -150,7 +149,7 @@ export default function Home() {
           <button className="btn" onClick={() => { const b = new Blob([JSON.stringify({ jobs, profile }, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "job-tracker-export.json"; a.click(); }}>Export my data</button>
           <button className="btn" onClick={() => { if (confirm("Delete all jobs and profile on this device?")) { setJobs([]); setProfile(emptyProfile); localStorage.removeItem("jt-jobs"); } }}>Delete all</button>
         </div>
-        <p><small>Plan: scam check, eligibility and basic tracking free forever. Paid extras later (more AI checks, CV tailoring, digests) must never change risk or score. Never pay an “application fee” here.</small></p>
+        <p><small>Never pay an application fee to use this tracker.</small></p>
       </div></section>}
     </div>
   </main>;
