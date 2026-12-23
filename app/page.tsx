@@ -62,7 +62,7 @@ export default function Home() {
     runCheck();
   };
   const search = async () => {
-    setSearchMsg("Searching free sources (Remotive + Arbeitnow" + ")…");
+    setSearchMsg("Searching job sources…");
     const r = await fetch(`/api/jobs?q=${encodeURIComponent(q)}`); const d = await r.json();
     setFound(d.jobs || []);
     setSearchMsg(`${(d.jobs || []).length} jobs found. ${d.note}`);
@@ -72,12 +72,13 @@ export default function Home() {
       onChange={e => setProfile({ ...profile, [k]: e.target.value === "" ? null : e.target.value === "true" })}>
       <option value="">Unknown / not answered</option><option value="true">Yes</option><option value="false">No</option></select></div>);
 
+  const TABS=[["Check","◎"],["Jobs","▦"],["Search","⌕"],["Deadlines","◷"],["Profile","◉"]] as const;
   return <main>
-    <header className="hero"><h1>Eligibility first. <span>Score second.</span><br />Warning signs always.</h1>
-      <p>Paste any job — driver, nurse, plumber, teacher, remote, sales. Free scam check, eligibility, CV gaps and deadlines. No job is ever labelled “legit” or “safe”.</p></header>
+    <header className="hero"><div className="brand"><span className="logo">✓</span><div><b>Job Tracker</b><small>Check before you apply</small></div><span className="free">Free</span></div>
+      <h1>Eligibility first.<br/><span>Score second.</span></h1>
+      <p>Spot warning signs, check if a job fits you, and track every application in one place.</p>
+      <div className="stats"><div><b>{jobs.length}</b><small>Tracked</small></div><div><b>{myAlerts.length}</b><small>Alerts</small></div><div><b>{jobs.filter(j=>j.stage==="Applied").length}</b><small>Applied</small></div></div></header>
     <div className="wrap">
-      <nav className="tabs">{(["Check", "Jobs", "Search", "Deadlines", "Profile"] as const).map(t =>
-        <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}{t === "Deadlines" && myAlerts.length ? ` (${myAlerts.length})` : ""}</button>)}</nav>
 
       {tab === "Check" && <section>
         <div className="card"><label>Paste a job post (any job type)</label>
@@ -112,7 +113,7 @@ export default function Home() {
       </section>}
 
       {tab === "Search" && <section><div className="card">
-        <label>Search free job sources</label>
+        <label>Search jobs</label>
         <div className="row"><input style={{ flex: 1 }} value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. driver, nurse, react, teacher" />
           <button className="btn primary" onClick={search}>Search</button></div>
         {searchMsg && <p><small>{searchMsg}</small></p>}
@@ -152,5 +153,7 @@ export default function Home() {
         <p><small>Never pay an application fee to use this tracker.</small></p>
       </div></section>}
     </div>
+    <nav className="bottomTabs" aria-label="Main">{TABS.map(([t,icon]) =>
+      <button key={t} className={tab===t?"on":""} onClick={()=>{setTab(t);window.scrollTo({top:0,behavior:"smooth"})}}><span className="tabIcon">{icon}{t==="Deadlines"&&myAlerts.length?<em>{myAlerts.length}</em>:null}</span><small>{t}</small></button>)}</nav>
   </main>;
 }
