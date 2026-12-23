@@ -2,6 +2,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { checkJob, alerts, emptyProfile, type Check, type Job, type Profile } from "@/lib/logic";
 
+const COUNTRIES=["Nigeria","Ghana","Kenya","South Africa","United Kingdom","United States","Canada","Remote / Worldwide"];
+const SKILLS=["JavaScript","TypeScript","React","Next.js","Node.js","Python","HTML","CSS","Excel","Customer service","Sales","Marketing","Accounting","Driving","Teaching","Nursing","Data entry","Graphic design","Video editing","Copywriting","Virtual assistant","Project management","Electrical work","Plumbing","Welding","Cooking","Cleaning","Security","Logistics","Social media"];
+const LICENCES=["Driving licence","First aid","Food hygiene","Teaching certificate","Nursing licence","Forklift licence","Electrical certificate","Welding certificate","Security licence","Computer certificate"];
+const LANGS=["English fluent","English basic","Nigerian Pidgin","Yoruba","Igbo","Hausa","French","Arabic","Spanish"];
+const TITLES=["Frontend Developer","Software Engineer","Customer Service Representative","Sales Representative","Delivery Driver","Teacher","Nurse","Accountant","Virtual Assistant","Data Entry Clerk","Marketing Officer","Electrician","Plumber","Cleaner","Security Guard","Cook","Receptionist","Admin Officer"];
+const COMPANIES=["Remote company","Startup","Bank","School","Hospital","Logistics company","Retail store","Government agency"];
+const POPULAR=["Remote","Frontend Developer","Customer service","Driver","Teacher","Nurse","Sales","Virtual assistant","Data entry","React","Python","Accountant","Electrician","Marketing","No experience","Part-time","Contract","Nigeria"];
+const CATS=[["💻 Tech","software developer"],["🎧 Support","customer service"],["🚗 Driving","driver"],["🏥 Health","nurse"],["🎓 Teaching","teacher"],["💰 Sales","sales"],["🧾 Admin","admin assistant"],["🔧 Trades","electrician"],["🏠 Remote","remote"],["✨ Entry level","entry level"]];
+function Chips({items,value,onPick}:{items:string[],value:string,onPick:(v:string)=>void}){const cur=value.split(',').map(x=>x.trim().toLowerCase());return <div className="chips">{items.map(x=>{const on=cur.includes(x.toLowerCase())||value===x;return <button type="button" key={x} className={on?"chip on":"chip"} onClick={()=>onPick(x)}>{on?"✓ ":"＋ "}{x}</button>})}</div>}
+function Suggest({value,set,items,placeholder}:{value:string,set:(v:string)=>void,items:string[],placeholder:string}){const [open,setOpen]=useState(false);const list=items.filter(x=>x.toLowerCase().includes(value.toLowerCase())).slice(0,8);return <div className="suggest"><input value={value} placeholder={placeholder} onFocus={()=>setOpen(true)} onBlur={()=>setTimeout(()=>setOpen(false),150)} onChange={e=>{set(e.target.value);setOpen(true)}}/>{open&&list.length>0&&<div className="drop">{list.map(x=><button type="button" key={x} onMouseDown={()=>{set(x);setOpen(false)}}>⌕ {x}</button>)}</div>}</div>}
 const STAGES: Job["stage"][] = ["Saved", "Applied", "Interview", "Offer", "Rejected"];
 const load = <T,>(k: string, fb: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } };
 
@@ -34,9 +44,9 @@ export default function Home() {
   const [aiMsg, setAiMsg] = useState("");
   const [jobs, setJobs] = useState<Job[]>([]); const [profile, setProfile] = useState<Profile>(emptyProfile);
   const [followUp, setFollowUp] = useState(10);
-  const [q, setQ] = useState(""); const [found, setFound] = useState<any[]>([]); const [searchMsg, setSearchMsg] = useState("");
+  const [q, setQ] = useState(""); const [savedQ,setSavedQ]=useState<string[]>([]); const [filter,setFilter]=useState("All"); const [found, setFound] = useState<any[]>([]); const [searchMsg, setSearchMsg] = useState("");
 
-  useEffect(() => { setJobs(load("jt-jobs", [])); setProfile(load("jt-profile", emptyProfile)); setFollowUp(load("jt-followup", 10)); }, []);
+  useEffect(() => { setJobs(load("jt-jobs", [])); setProfile(load("jt-profile", emptyProfile)); setFollowUp(load("jt-followup", 10)); setSavedQ(load("jt-savedq",[])); }, []);
   useEffect(() => { if (jobs.length || localStorage.getItem("jt-jobs")) localStorage.setItem("jt-jobs", JSON.stringify(jobs)); }, [jobs]);
   useEffect(() => { localStorage.setItem("jt-profile", JSON.stringify(profile)); }, [profile]);
 
@@ -67,10 +77,10 @@ export default function Home() {
     setFound(d.jobs || []);
     setSearchMsg(`${(d.jobs || []).length} jobs found. ${d.note}`);
   };
-  const toggle = (k: keyof Profile, label: string) => (
-    <div><label>{label}</label><select value={profile[k] === null ? "" : String(profile[k])}
-      onChange={e => setProfile({ ...profile, [k]: e.target.value === "" ? null : e.target.value === "true" })}>
-      <option value="">Unknown / not answered</option><option value="true">Yes</option><option value="false">No</option></select></div>);
+  const addChip=(field:keyof Profile,v:string)=>{const cur=String(profile[field]||"").split(',').map(x=>x.trim()).filter(Boolean);const has=cur.some(x=>x.toLowerCase()===v.toLowerCase());setProfile({...profile,[field]:has?cur.filter(x=>x.toLowerCase()!==v.toLowerCase()).join(', '):[...cur,v].join(', ')})};
+ const searchFor=(term:string)=>{setQ(term);setTimeout(()=>{setSearchMsg("Searching job sources…");fetch(`/api/jobs?q=${encodeURIComponent(term)}`).then(r=>r.json()).then(d=>{setFound(d.jobs||[]);setSearchMsg(`${(d.jobs||[]).length} jobs found. ${d.note}`)})},0)};
+ const toggle = (k: keyof Profile, label: string) => (
+    <div><label>{label}</label><div className="chips">{[["Yes",true],["No",false],["Not sure",null]].map(([t,v]:any)=><button type="button" key={t} className={profile[k]===v?"chip on":"chip"} onClick={()=>setProfile({...profile,[k]:v})}>{t}</button>)}</div></div>);
 
   const TABS=[["Check","◎"],["Jobs","▦"],["Search","⌕"],["Deadlines","◷"],["Profile","◉"]] as const;
   return <main>
@@ -83,8 +93,8 @@ export default function Home() {
       {tab === "Check" && <section>
         <div className="card"><label>Paste a job post (any job type)</label>
           <textarea value={text} onChange={e => setText(e.target.value)} placeholder="Paste the full job posting text here. Example wording only — use a real posting you found." />
-          <div className="grid"><div><label>Job title</label><input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Delivery Driver" /></div>
-            <div><label>Company</label><input value={company} onChange={e => setCompany(e.target.value)} placeholder="e.g. Example Logistics" /></div>
+          <div className="grid"><div><label>Job title — tap or type</label><Suggest value={title} set={setTitle} items={TITLES} placeholder="Start typing or tap below"/><Chips items={TITLES.slice(0,8)} value={title} onPick={setTitle}/></div>
+            <div><label>Company — tap or type</label><Suggest value={company} set={setCompany} items={COMPANIES} placeholder="Company name"/><Chips items={COMPANIES.slice(0,6)} value={company} onPick={setCompany}/></div>
             <div><label>Deadline</label><input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} /></div></div>
           <div className="row" style={{ marginTop: 12 }}>
             <button className="btn primary" onClick={runCheck}>Free check</button>
@@ -113,12 +123,17 @@ export default function Home() {
       </section>}
 
       {tab === "Search" && <section><div className="card">
-        <label>Search jobs</label>
-        <div className="row"><input style={{ flex: 1 }} value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. driver, nurse, react, teacher" />
+        <label>What job do you want?</label>
+        <div className="row"><div style={{flex:1}}><Suggest value={q} set={setQ} items={[...POPULAR,...TITLES,...SKILLS]} placeholder="Try: remote, driver, react…"/></div>
           <button className="btn primary" onClick={search}>Search</button></div>
+        <p><small><b>Popular right now — one tap:</b></small></p><Chips items={POPULAR} value={q} onPick={searchFor}/>
+        <p><small><b>Browse by category:</b></small></p><div className="cats">{CATS.map(([label,term])=><button key={term} onClick={()=>searchFor(term)}>{label}</button>)}</div>
+        <div className="row" style={{marginTop:10}}><button className="btn" onClick={()=>{if(q&&!savedQ.includes(q)){const n=[q,...savedQ].slice(0,10);setSavedQ(n);localStorage.setItem("jt-savedq",JSON.stringify(n))}}}>🔔 Save this search / alert</button>
+        {["All","Remote","Nigeria","Adzuna","Remotive"].map(f=><button key={f} className={filter===f?"chip on":"chip"} onClick={()=>setFilter(f)}>{f}</button>)}</div>
+        {!!savedQ.length&&<><p><small><b>Your saved searches:</b></small></p><Chips items={savedQ} value={q} onPick={searchFor}/></>}
         {searchMsg && <p><small>{searchMsg}</small></p>}
         <small>Every job links back to its original listing. Always check eligibility and warning signs before applying.</small></div>
-        {found.map(j => { const c = checkJob(`${j.title} ${j.location} ${j.text}`, profile); return <div className="card" key={j.id}>
+        {found.filter(j=>filter==="All"||JSON.stringify(j).toLowerCase().includes(filter.toLowerCase())).map(j => { const c = checkJob(`${j.title} ${j.location} ${j.text}`, profile); return <div className="card" key={j.id}>
           <b>{j.title}</b> <span className="mut">{j.company} · {j.location} · {j.source}</span>
           <div><span className="pill unk">{c.eligibility}</span><span className="pill unk">{c.risk}</span>{c.score !== null && <span className="pill ok">{c.score}/100</span>}</div>
           <div className="row" style={{ marginTop: 8 }}><a className="btn" href={j.url} target="_blank" rel="noreferrer">Open listing ↗</a>
@@ -136,10 +151,10 @@ export default function Home() {
       {tab === "Profile" && <section><div className="card"><b>Your profile</b>
         <p><small>Leave anything blank if you are not sure. Your profile is saved on this device.</small></p>
         <div className="grid">
-          <div><label>Country you live in</label><input value={profile.country} onChange={e => setProfile({ ...profile, country: e.target.value })} placeholder="e.g. Nigeria" /></div>
-          <div><label>Skills (comma separated)</label><input value={profile.skills} onChange={e => setProfile({ ...profile, skills: e.target.value })} placeholder="e.g. React, Excel, customer service" /></div>
-          <div><label>Licences / certificates</label><input value={profile.licences} onChange={e => setProfile({ ...profile, licences: e.target.value })} placeholder="e.g. driving licence, first aid" /></div>
-          <div><label>Languages (spoken / written)</label><input value={profile.languages} onChange={e => setProfile({ ...profile, languages: e.target.value })} placeholder="e.g. English fluent" /></div>
+          <div><label>Country — tap one</label><Chips items={COUNTRIES} value={profile.country} onPick={v=>setProfile({...profile,country:v})}/><Suggest value={profile.country} set={v=>setProfile({...profile,country:v})} items={COUNTRIES} placeholder="Or type country"/></div>
+          <div><label>Skills — tap all that fit, no typing needed</label><Chips items={SKILLS} value={profile.skills} onPick={v=>addChip("skills",v)}/><Suggest value={profile.skills} set={v=>setProfile({...profile,skills:v})} items={SKILLS} placeholder="Selected skills appear here"/></div>
+          <div><label>Licences — tap yours</label><Chips items={LICENCES} value={profile.licences} onPick={v=>addChip("licences",v)}/><Suggest value={profile.licences} set={v=>setProfile({...profile,licences:v})} items={LICENCES} placeholder="Selected licences"/></div>
+          <div><label>Languages — tap yours</label><Chips items={LANGS} value={profile.languages} onPick={v=>addChip("languages",v)}/><Suggest value={profile.languages} set={v=>setProfile({...profile,languages:v})} items={LANGS} placeholder="Selected languages"/></div>
           {toggle("nightShifts", "Night shifts?")}{toggle("weekends", "Weekend work?")}{toggle("onCall", "On-call?")}
           {toggle("heavyLifting", "Heavy lifting?")}{toggle("ownVehicle", "Own vehicle / van?")}{toggle("ownTools", "Own tools?")}
           {toggle("internetLaptop", "Laptop + reliable internet?")}{toggle("passport", "Valid passport?")}
