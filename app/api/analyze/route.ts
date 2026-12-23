@@ -21,7 +21,7 @@ POSTING:\n${posting}`;
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
       });
-      if (!r.ok) return NextResponse.json({ error: `Gemini ${r.status}` }, { status: 502 });
+      if (!r.ok) return NextResponse.json({ error: "AI extraction is unavailable right now. The free checker still works." }, { status: 502 });
       const d = await r.json();
       return NextResponse.json({ provider: "Gemini", result: JSON.parse(d.candidates?.[0]?.content?.parts?.[0]?.text || "{}") });
     }
@@ -30,11 +30,11 @@ POSTING:\n${posting}`;
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
         body: JSON.stringify({ model: "llama-3.3-70b-versatile", response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] }),
       });
-      if (!r.ok) return NextResponse.json({ error: `Groq ${r.status}` }, { status: 502 });
+      if (!r.ok) return NextResponse.json({ error: "AI extraction is unavailable right now. The free checker still works." }, { status: 502 });
       const d = await r.json();
       return NextResponse.json({ provider: "Groq", result: JSON.parse(d.choices?.[0]?.message?.content || "{}") });
     }
   } catch { return NextResponse.json({ error: "AI request failed. The free checker still works." }, { status: 502 }); }
 
-  return NextResponse.json({ error: "No AI key set (GEMINI_API_KEY or GROQ_API_KEY). Free checker still works." }, { status: 501 });
+  return NextResponse.json({ error: "AI extraction is not available yet. The free checker still works." }, { status: 501 });
 }
